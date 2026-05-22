@@ -9,6 +9,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON3=$(which python3)
 SYSTEMD_DIR="$HOME/.config/systemd/user"
 SERVICE_FILE="$SYSTEMD_DIR/github-contribution-monitor.service"
+TIMER_FILE="$SYSTEMD_DIR/github-contribution-monitor.timer"
 
 echo "================================================"
 echo "GitHub Contribution Monitor - Setup"
@@ -86,24 +87,36 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-Type=simple
+Type=oneshot
 WorkingDirectory=$SCRIPT_DIR
 Environment="PATH=$PATH"
-ExecStart=$PYTHON3 $SCRIPT_DIR/github_contribution_monitor.py \\
-  -o "$SCRIPT_DIR/$OUTPUT_PATH" \\
-  -i ${CHECK_INTERVAL:-900} \\
-  $([ -n "$GITHUB_TOKEN" ] && echo "-t \"$GITHUB_TOKEN\"") \\
+ExecStart=$PYTHON3 $SCRIPT_DIR/github_contribution_monitor.py \
+  -o "$SCRIPT_DIR/$OUTPUT_PATH" \
+  $([ -n "$GITHUB_TOKEN" ] && echo "-t \"$GITHUB_TOKEN\"") \
   $GITHUB_USERNAME
-Restart=on-failure
-RestartSec=60
 StandardOutput=journal
 StandardError=journal
-
-[Install]
-WantedBy=default.target
 EOF
 
 echo "✓ Service file created at: $SERVICE_FILE"
+echo ""
+
+# Create systemd timer file
+echo "Creating systemd timer..."
+
+cat > "$TIMER_FILE" << EOF
+[Unit]
+Description=Run GitHub Contribution Graph Monitor every ${CHECK_INTERVAL:-900}s
+
+[Timer]
+OnBootSec=10
+OnUnitActiveSec=${CHECK_INTERVAL:-900}
+
+[Install]
+WantedBy=timers.target
+EOF
+
+echo "✓ Timer file created at: $TIMER_FILE"
 echo ""
 
 # Reload systemd user daemon
@@ -112,16 +125,16 @@ systemctl --user daemon-reload
 echo "✓ Systemd reloaded"
 echo ""
 
-# Enable the service
-echo "Enabling service (auto-start on boot)..."
-systemctl --user enable github-contribution-monitor.service
-echo "✓ Service enabled"
+# Enable the timer
+echo "Enabling timer (auto-start on boot)..."
+systemctl --user enable github-contribution-monitor.timer
+echo "✓ Timer enabled"
 echo ""
 
-# Start the service
-echo "Starting service..."
-systemctl --user start github-contribution-monitor.service
-echo "✓ Service started"
+# Start the timer
+echo "Starting timer..."
+systemctl --user start github-contribution-monitor.timer
+echo "✓ Timer started"
 echo ""
 
 # Show status
@@ -130,7 +143,7 @@ echo "✓ Setup Complete!"
 echo "================================================"
 echo ""
 echo "Service Status:"
-systemctl --user status github-contribution-monitor.service --no-pager | head -10
+systemctl --user status github-contribution-monitor.timer --no-pager | head -10
 echo ""
 echo "Useful Commands:"
 echo ""

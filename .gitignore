@@ -3,3 +3,7 @@ FOLDER_SETUP.md
 QUICK_REFERENCE.md
 .README.md
 SETUP_FLOW.txt
+/venv
+*.png
+*.log
+.env

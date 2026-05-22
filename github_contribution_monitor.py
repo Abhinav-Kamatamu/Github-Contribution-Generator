@@ -231,7 +231,7 @@ class GitHubContributionMonitor:
             DAY_LABELS = {1: "Mon", 3: "Wed", 5: "Fri"}
             for day_idx, label in DAY_LABELS.items():
                 y = TOP_PAD + day_idx * STEP + (SQUARE // 2) - 4
-                draw.text((0, y), label, fill=self.LABEL_COLOR, font=font)
+                draw.text((10, y), label, fill=self.LABEL_COLOR, font=font)
 
             # ── Contribution grid ───────────────────────────────────────────
             for week_idx, week in enumerate(weeks):
@@ -297,52 +297,12 @@ class GitHubContributionMonitor:
         
         return False
     
-    def run(self, check_interval: int = 900):
-        """
-        Run the monitor in a continuous loop.
-        
-        Args:
-            check_interval: Seconds between checks (default: 900 = 15 minutes)
-        """
-        logger.info(f"Starting monitor with {check_interval}s check interval")
-        
-        try:
-            while True:
-                logger.info("Checking for contribution updates...")
-                
-                calendar_data = self.fetch_contribution_data()
-                
-                if calendar_data is None:
-                    logger.warning("Failed to fetch data, retrying in next cycle")
-                    time.sleep(check_interval)
-                    continue
-                
-                if self.has_data_changed(calendar_data):
-                    logger.info("Data changed, generating new image...")
-                    if self.generate_image(calendar_data):
-                        logger.info("✓ Image updated successfully")
-                    else:
-                        logger.error("✗ Failed to generate image")
-                else:
-                    logger.info("No changes detected")
-                
-                logger.info(f"Next check in {check_interval} seconds")
-                time.sleep(check_interval)
-        
-        except KeyboardInterrupt:
-            logger.info("Monitor stopped by user")
-            sys.exit(0)
-        except Exception as e:
-            logger.error(f"Unexpected error: {e}")
-            sys.exit(1)
-
-
 def main():
     """Main entry point."""
     import argparse
     
     parser = argparse.ArgumentParser(
-        description="Monitor GitHub user contributions and generate graph images"
+        description="Fetch GitHub contributions and generate a graph image"
     )
     parser.add_argument(
         "username",
@@ -356,12 +316,6 @@ def main():
     parser.add_argument(
         "-t", "--token",
         help="GitHub personal access token (optional, improves rate limits)"
-    )
-    parser.add_argument(
-        "-i", "--interval",
-        type=int,
-        default=900,
-        help="Check interval in seconds (default: 900 = 15 minutes)"
     )
     parser.add_argument(
         "-d", "--dark-mode",
@@ -378,17 +332,12 @@ def main():
         dark_mode=args.dark_mode or os.getenv('DARK_MODE', '').lower() == 'true'
     )
     
-    # Generate initial image
-    logger.info("Generating initial image...")
     calendar_data = monitor.fetch_contribution_data()
     if calendar_data:
         monitor.generate_image(calendar_data)
-        monitor.last_hash = hashlib.md5(
-            json.dumps(calendar_data, sort_keys=True).encode()
-        ).hexdigest()
-    
-    # Start monitoring
-    monitor.run(check_interval=args.interval)
+    else:
+        logger.error("Failed to fetch data")
+        sys.exit(1)
 
 
 if __name__ == "__main__":
