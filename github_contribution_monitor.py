@@ -16,10 +16,10 @@ from pathlib import Path
 from typing import Optional
 from PIL import Image, ImageDraw, ImageFont
 import logging
-
+from dotenv import load_dotenv
 # Load .env file if it exists
+
 try:
-    from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
     pass
@@ -42,19 +42,10 @@ class GitHubContributionMonitor:
     # GitHub GraphQL API endpoint
     GITHUB_API_URL = "https://api.github.com/graphql"
     
-    # Color scheme for contribution levels (matches GitHub)
-    COLORS = {
-        0: (235, 237, 239),      # No contributions - light gray
-        1: (196, 232, 201),      # 1-4 contributions - light green
-        2: (145, 215, 167),      # 5-9 contributions - medium green
-        3: (79, 195, 130),       # 10-24 contributions - darker green
-        4: (16, 161, 79),        # 25+ contributions - darkest green
-    }
-    
     GRID_SIZE = 12  # pixels per day square
     SPACING = 2     # pixels between squares
     
-    def __init__(self, username: str, token: Optional[str] = None, output_path: str = "contribution_graph.png"):
+    def __init__(self, username: str, token: Optional[str] = None, output_path: str = "contribution_graph.png", dark_mode: bool = False):
         """
         Initialize the monitor.
         
@@ -62,16 +53,44 @@ class GitHubContributionMonitor:
             username: GitHub username to monitor
             token: GitHub personal access token (optional but recommended for higher rate limits)
             output_path: Path where the image will be saved
+            dark_mode: Enable dark mode theme (default: False)
         """
         self.username = username
         self.token = token
         self.output_path = output_path
         self.last_hash = None
+        self.dark_mode = dark_mode
+        
+        # Set colors based on dark mode
+        if self.dark_mode:
+            self.COLORS = {
+                0: (30, 30, 30),
+                1: (0, 109, 50),
+                2: (26, 152, 76),
+                3: (39, 195, 95),
+                4: (56, 211, 112),
+            }
+            self.BG_COLOR = (13, 17, 23)
+            self.TEXT_COLOR = (230, 237, 243)
+            self.BORDER_COLOR = (48, 54, 61)
+            self.LABEL_COLOR = (139, 148, 155)
+        else:
+            self.COLORS = {
+                0: (235, 237, 239),
+                1: (196, 232, 201),
+                2: (145, 215, 167),
+                3: (79, 195, 130),
+                4: (16, 161, 79),
+            }
+            self.BG_COLOR = (255, 255, 255)
+            self.TEXT_COLOR = (0, 0, 0)
+            self.BORDER_COLOR = (200, 200, 200)
+            self.LABEL_COLOR = (150, 150, 150)
         
         # Create output directory if it doesn't exist
         Path(output_path).parent.mkdir(parents=True, exist_ok=True)
         
-        logger.info(f"Initialized monitor for user: {username}")
+        logger.info(f"Initialized monitor for user: {username} (dark_mode={dark_mode})")
     
     def fetch_contribution_data(self) -> Optional[dict]:
         """
@@ -167,8 +186,8 @@ class GitHubContributionMonitor:
             img_width = (num_weeks * (self.GRID_SIZE + self.SPACING)) + self.SPACING + 100
             img_height = (7 * (self.GRID_SIZE + self.SPACING)) + self.SPACING + 150
             
-            # Create image with white background
-            img = Image.new("RGB", (img_width, img_height), color="white")
+            # Create image with appropriate background
+            img = Image.new("RGB", (img_width, img_height), color=self.BG_COLOR)
             draw = ImageDraw.Draw(img)
             
             # Try to load a nice font, fall back to default
@@ -188,7 +207,7 @@ class GitHubContributionMonitor:
             draw.text(
                 ((img_width - title_width) // 2, 20),
                 title,
-                fill="black",
+                fill=self.TEXT_COLOR,
                 font=title_font
             )
             
@@ -200,7 +219,7 @@ class GitHubContributionMonitor:
             draw.text(
                 ((img_width - info_width) // 2, 55),
                 info_text,
-                fill=(100, 100, 100),
+                fill=self.LABEL_COLOR,
                 font=info_font
             )
             
@@ -208,7 +227,7 @@ class GitHubContributionMonitor:
             weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
             for day_idx, day_name in enumerate(weekdays):
                 y = 100 + day_idx * (self.GRID_SIZE + self.SPACING)
-                draw.text((10, y), day_name, fill=(150, 150, 150), font=label_font)
+                draw.text((10, y), day_name, fill=self.LABEL_COLOR, font=label_font)
             
             # Draw contribution grid
             x_offset = 50
@@ -228,7 +247,7 @@ class GitHubContributionMonitor:
                     draw.rectangle(
                         [x, y, x + self.GRID_SIZE, y + self.GRID_SIZE],
                         fill=color,
-                        outline=(200, 200, 200),
+                        outline=self.BORDER_COLOR,
                         width=1
                     )
             
@@ -236,7 +255,7 @@ class GitHubContributionMonitor:
             legend_y = img_height - 80
             legend_x = 50
             
-            draw.text((legend_x, legend_y), "Less", fill=(150, 150, 150), font=label_font)
+            draw.text((legend_x, legend_y), "Less", fill=self.LABEL_COLOR, font=label_font)
             
             for level in range(5):
                 box_x = legend_x + 50 + level * 30
@@ -244,15 +263,15 @@ class GitHubContributionMonitor:
                 draw.rectangle(
                     [box_x, legend_y - 5, box_x + 15, legend_y + 10],
                     fill=color,
-                    outline=(200, 200, 200),
+                    outline=self.BORDER_COLOR,
                     width=1
                 )
             
-            draw.text((box_x + 25, legend_y), "More", fill=(150, 150, 150), font=label_font)
+            draw.text((box_x + 25, legend_y), "More", fill=self.LABEL_COLOR, font=label_font)
             
             # Draw timestamp
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            draw.text((50, img_height - 25), f"Updated: {timestamp}", fill=(180, 180, 180), font=label_font)
+            draw.text((50, img_height - 25), f"Updated: {timestamp}", fill=self.LABEL_COLOR, font=label_font)
             
             # Save image
             img.save(self.output_path)
@@ -350,13 +369,19 @@ def main():
         default=900,
         help="Check interval in seconds (default: 900 = 15 minutes)"
     )
+    parser.add_argument(
+        "-d", "--dark-mode",
+        action="store_true",
+        help="Enable dark mode"
+    )
     
     args = parser.parse_args()
     
     monitor = GitHubContributionMonitor(
         username=args.username,
         token=args.token,
-        output_path=args.output
+        output_path=args.output,
+        dark_mode=args.dark_mode or os.getenv('DARK_MODE', '').lower() == 'true'
     )
     
     # Generate initial image
