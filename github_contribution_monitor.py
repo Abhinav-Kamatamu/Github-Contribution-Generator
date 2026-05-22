@@ -188,8 +188,8 @@ class GitHubContributionMonitor:
             GAP    = 3    # px between squares
             STEP   = SQUARE + GAP
 
-            LEFT_PAD   = 32   # room for Mon/Wed/Fri labels
-            TOP_PAD    = 22   # room for month labels
+            LEFT_PAD   = 50   # room for Mon/Wed/Fri labels
+            TOP_PAD    = 36   # room for month labels
             RIGHT_PAD  = 12
             BOTTOM_PAD = 28   # room for legend row
 
@@ -244,15 +244,8 @@ class GitHubContributionMonitor:
                         fill=self.COLORS[level]
                     )
 
-            # ── Bottom row: learn-link left, legend right ───────────────────
+            # ── Bottom row: legend right ────────────────────────────────────
             bottom_y = img_height - BOTTOM_PAD + 10
-
-            draw.text(
-                (LEFT_PAD, bottom_y),
-                "Learn how we count contributions",
-                fill=self.LABEL_COLOR,
-                font=font
-            )
 
             # Legend squares (10 px, no border, same style as grid)
             LSQ  = 10
