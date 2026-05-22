@@ -1,9 +1,6 @@
-FILES_MANIFEST.md
-FOLDER_SETUP.md
-QUICK_REFERENCE.md
-.README.md
 SETUP_FLOW.txt
-/venv
+venv/
+DELME/
 *.png
 *.log
 .env

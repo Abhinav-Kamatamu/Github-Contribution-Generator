@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-GitHub Contribution Graph Monitor
+GitHub Contribution Graph Image Generator
 Continuously monitors a GitHub user's contribution graph and generates PNG images.
 Updates every 15 minutes (or on a custom schedule).
 """
@@ -188,8 +188,8 @@ class GitHubContributionMonitor:
             GAP    = 3    # px between squares
             STEP   = SQUARE + GAP
 
-            LEFT_PAD   = 50   # room for Mon/Wed/Fri labels
-            TOP_PAD    = 36   # room for month labels
+            LEFT_PAD   = 36   # room for Mon/Wed/Fri labels
+            TOP_PAD    = 30   # room for month labels
             RIGHT_PAD  = 12
             BOTTOM_PAD = 28   # room for legend row
 
@@ -220,7 +220,7 @@ class GitHubContributionMonitor:
                 if month != last_month:
                     x = LEFT_PAD + week_idx * STEP
                     draw.text(
-                        (x, 4),
+                        (x, 10),
                         MONTH_NAMES[month - 1],
                         fill=self.LABEL_COLOR,
                         font=font

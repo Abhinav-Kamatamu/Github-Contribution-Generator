@@ -109,8 +109,9 @@ cat > "$TIMER_FILE" << EOF
 Description=Run GitHub Contribution Graph Monitor every ${CHECK_INTERVAL:-900}s
 
 [Timer]
-OnBootSec=10
-OnUnitActiveSec=${CHECK_INTERVAL:-900}
+OnBootSec=10s
+OnUnitActiveSec=${CHECK_INTERVAL:-900}s
+Persistent=true
 
 [Install]
 WantedBy=timers.target
