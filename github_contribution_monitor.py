@@ -16,10 +16,10 @@ from pathlib import Path
 from typing import Optional
 from PIL import Image, ImageDraw, ImageFont
 import logging
-from dotenv import load_dotenv
-# Load .env file if it exists
 
+# Load .env file if it exists
 try:
+    from dotenv import load_dotenv
     load_dotenv()
 except ImportError:
     pass
@@ -64,11 +64,11 @@ class GitHubContributionMonitor:
         # Set colors based on dark mode
         if self.dark_mode:
             self.COLORS = {
-                0: (30, 30, 30),
-                1: (0, 109, 50),
-                2: (26, 152, 76),
-                3: (39, 195, 95),
-                4: (56, 211, 112),
+                0: (21, 27, 35),
+                1: (3, 58, 22),
+                2: (25, 108, 46),
+                3: (46, 160, 67),
+                4: (86, 211, 101),
             }
             self.BG_COLOR = (13, 17, 23)
             self.TEXT_COLOR = (230, 237, 243)
@@ -180,105 +180,103 @@ class GitHubContributionMonitor:
         """
         try:
             weeks = calendar_data["weeks"]
-            
-            # Calculate image dimensions
-            num_weeks = len(weeks)
-            img_width = (num_weeks * (self.GRID_SIZE + self.SPACING)) + self.SPACING + 100
-            img_height = (7 * (self.GRID_SIZE + self.SPACING)) + self.SPACING + 150
-            
-            # Create image with appropriate background
-            img = Image.new("RGB", (img_width, img_height), color=self.BG_COLOR)
+
+            SQUARE = 11   # px per day square
+            GAP    = 3    # px between squares
+            STEP   = SQUARE + GAP
+
+            LEFT_PAD   = 32   # room for Mon/Wed/Fri labels
+            TOP_PAD    = 22   # room for month labels
+            RIGHT_PAD  = 12
+            BOTTOM_PAD = 28   # room for legend row
+
+            num_weeks  = len(weeks)
+            img_width  = LEFT_PAD + num_weeks * STEP + RIGHT_PAD
+            img_height = TOP_PAD  + 7 * STEP          + BOTTOM_PAD
+
+            img  = Image.new("RGB", (img_width, img_height), color=self.BG_COLOR)
             draw = ImageDraw.Draw(img)
-            
-            # Try to load a nice font, fall back to default
+
+            # Font — fall back gracefully
             try:
-                title_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
-                label_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 10)
-                info_font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
-            except:
-                title_font = ImageFont.load_default()
-                label_font = ImageFont.load_default()
-                info_font = ImageFont.load_default()
-            
-            # Draw title
-            title = f"{self.username}'s GitHub Contributions"
-            bbox = draw.textbbox((0, 0), title, font=title_font)
-            title_width = bbox[2] - bbox[0]
-            draw.text(
-                ((img_width - title_width) // 2, 20),
-                title,
-                fill=self.TEXT_COLOR,
-                font=title_font
-            )
-            
-            # Draw info line
-            total_contributions = calendar_data["totalContributions"]
-            info_text = f"Total Contributions (Last Year): {total_contributions}"
-            bbox = draw.textbbox((0, 0), info_text, font=info_font)
-            info_width = bbox[2] - bbox[0]
-            draw.text(
-                ((img_width - info_width) // 2, 55),
-                info_text,
-                fill=self.LABEL_COLOR,
-                font=info_font
-            )
-            
-            # Draw weekday labels
-            weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-            for day_idx, day_name in enumerate(weekdays):
-                y = 100 + day_idx * (self.GRID_SIZE + self.SPACING)
-                draw.text((10, y), day_name, fill=self.LABEL_COLOR, font=label_font)
-            
-            # Draw contribution grid
-            x_offset = 50
-            y_offset = 100
-            
+                font = ImageFont.truetype(
+                    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 9)
+            except Exception:
+                font = ImageFont.load_default()
+
+            # ── Month labels (top) ──────────────────────────────────────────
+            MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+            last_month = None
             for week_idx, week in enumerate(weeks):
-                x = x_offset + week_idx * (self.GRID_SIZE + self.SPACING)
-                
-                for day_idx, day in enumerate(week["contributionDays"]):
-                    y = y_offset + day_idx * (self.GRID_SIZE + self.SPACING)
-                    
-                    count = day["contributionCount"]
-                    level = self.get_contribution_level(count)
-                    color = self.COLORS[level]
-                    
-                    # Draw square
-                    draw.rectangle(
-                        [x, y, x + self.GRID_SIZE, y + self.GRID_SIZE],
-                        fill=color,
-                        outline=self.BORDER_COLOR,
-                        width=1
+                if not week["contributionDays"]:
+                    continue
+                date  = datetime.strptime(
+                    week["contributionDays"][0]["date"], "%Y-%m-%d")
+                month = date.month
+                if month != last_month:
+                    x = LEFT_PAD + week_idx * STEP
+                    draw.text(
+                        (x, 4),
+                        MONTH_NAMES[month - 1],
+                        fill=self.LABEL_COLOR,
+                        font=font
                     )
-            
-            # Draw legend
-            legend_y = img_height - 80
-            legend_x = 50
-            
-            draw.text((legend_x, legend_y), "Less", fill=self.LABEL_COLOR, font=label_font)
-            
+                    last_month = month
+
+            # ── Day labels — only Mon (1), Wed (3), Fri (5) ────────────────
+            DAY_LABELS = {1: "Mon", 3: "Wed", 5: "Fri"}
+            for day_idx, label in DAY_LABELS.items():
+                y = TOP_PAD + day_idx * STEP + (SQUARE // 2) - 4
+                draw.text((0, y), label, fill=self.LABEL_COLOR, font=font)
+
+            # ── Contribution grid ───────────────────────────────────────────
+            for week_idx, week in enumerate(weeks):
+                x = LEFT_PAD + week_idx * STEP
+                for day_idx, day in enumerate(week["contributionDays"]):
+                    y     = TOP_PAD + day_idx * STEP
+                    level = self.get_contribution_level(day["contributionCount"])
+                    draw.rectangle(
+                        [x, y, x + SQUARE - 1, y + SQUARE - 1],
+                        fill=self.COLORS[level]
+                    )
+
+            # ── Bottom row: learn-link left, legend right ───────────────────
+            bottom_y = img_height - BOTTOM_PAD + 10
+
+            draw.text(
+                (LEFT_PAD, bottom_y),
+                "Learn how we count contributions",
+                fill=self.LABEL_COLOR,
+                font=font
+            )
+
+            # Legend squares (10 px, no border, same style as grid)
+            LSQ  = 10
+            LGAP = 3
+
+            # measure "Less" and "More" to right-align the block
+            less_w = draw.textbbox((0, 0), "Less", font=font)[2]
+            more_w = draw.textbbox((0, 0), "More", font=font)[2]
+            block_w = (less_w + LGAP + 5 * (LSQ + LGAP) + more_w)
+            lx = img_width - RIGHT_PAD - block_w
+
+            draw.text((lx, bottom_y), "Less", fill=self.LABEL_COLOR, font=font)
+            lx += less_w + LGAP
+
             for level in range(5):
-                box_x = legend_x + 50 + level * 30
-                color = self.COLORS[level]
                 draw.rectangle(
-                    [box_x, legend_y - 5, box_x + 15, legend_y + 10],
-                    fill=color,
-                    outline=self.BORDER_COLOR,
-                    width=1
+                    [lx, bottom_y, lx + LSQ - 1, bottom_y + LSQ - 1],
+                    fill=self.COLORS[level]
                 )
-            
-            draw.text((box_x + 25, legend_y), "More", fill=self.LABEL_COLOR, font=label_font)
-            
-            # Draw timestamp
-            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            draw.text((50, img_height - 25), f"Updated: {timestamp}", fill=self.LABEL_COLOR, font=label_font)
-            
-            # Save image
+                lx += LSQ + LGAP
+
+            draw.text((lx, bottom_y), "More", fill=self.LABEL_COLOR, font=font)
+
             img.save(self.output_path)
             logger.info(f"Image saved to {self.output_path}")
-            
             return True
-        
+
         except Exception as e:
             logger.error(f"Failed to generate image: {e}")
             return False
