@@ -2,8 +2,6 @@
 
 Generates a local PNG image of any GitHub user's contribution graph, kept up to date automatically.
 
-Works on Linux.
-
 ### Sample Output
 ![Sample Output](assets/sample.png)
 
@@ -17,7 +15,7 @@ Works on Linux.
 4. Install dependencies: `pip3 install requests pillow`
 5. Copy the config: `cp .env.example .env` and fill in your details
 
-For image auto-updater,
+For image auto-updater on Linux,
 Run setup: `chmod +x setup.sh && ./setup.sh`
 
 The script runs once on demand. Set `CHECK_INTERVAL` in `.env` to control how often the systemd timer calls it, or skip the timer entirely and call the script manually whenever you like.
