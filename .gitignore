@@ -2,5 +2,6 @@ SETUP_FLOW.txt
 venv/
 DELME/
 *.png
+!assets/*.png
 *.log
 .env
