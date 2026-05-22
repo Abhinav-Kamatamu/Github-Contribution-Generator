@@ -99,10 +99,13 @@ class GitHubContributionMonitor:
         Returns:
             Dictionary with week data or None if fetch fails
         """
+        from_date = (datetime.utcnow() - timedelta(days=182)).strftime("%Y-%m-%dT00:00:00Z")
+        to_date   = datetime.utcnow().strftime("%Y-%m-%dT23:59:59Z")
+
         query = """
         query {
             user(login: "%s") {
-                contributionsCollection {
+                contributionsCollection(from: "%s", to: "%s") {
                     contributionCalendar {
                         totalContributions
                         weeks {
@@ -116,7 +119,7 @@ class GitHubContributionMonitor:
                 }
             }
         }
-        """ % self.username
+        """ % (self.username, from_date, to_date)
         
         headers = {
             "Content-Type": "application/json",
