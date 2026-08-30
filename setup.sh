@@ -29,21 +29,6 @@ if [ ! -f "$SCRIPT_DIR/.env" ]; then
     echo ""
     echo "❌ .env file not found!"
     echo ""
-    echo "Please create a .env file in $SCRIPT_DIR with the following:"
-    echo ""
-    echo "  GITHUB_USERNAME=your_username"
-    echo "  GITHUB_TOKEN=your_token_here"
-    echo "  OUTPUT_PATH=./contribution_graph.png"
-    echo "  CHECK_INTERVAL=900"
-    echo ""
-    echo "You can create it with:"
-    echo "  cat > $SCRIPT_DIR/.env << EOF"
-    echo "GITHUB_USERNAME=your_username"
-    echo "GITHUB_TOKEN=your_token_here"
-    echo "OUTPUT_PATH=./contribution_graph.png"
-    echo "CHECK_INTERVAL=900"
-    echo "EOF"
-    echo ""
     exit 1
 fi
 

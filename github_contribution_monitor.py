@@ -200,14 +200,14 @@ class GitHubContributionMonitor:
             img  = Image.new("RGB", (img_width, img_height), color=self.BG_COLOR)
             draw = ImageDraw.Draw(img)
 
-            # Font — fall back gracefully
+            # Font - fall back gracefully
             try:
                 font = ImageFont.truetype(
                     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 9)
             except Exception:
                 font = ImageFont.load_default()
 
-            # ── Month labels (top) ──────────────────────────────────────────
+            # -- Month labels (top) -------------------------------------
             MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                            "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
             last_month = None
